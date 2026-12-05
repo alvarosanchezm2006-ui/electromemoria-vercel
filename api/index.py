@@ -31,12 +31,12 @@ def _cargar_precios():
     global _PRECIOS_CACHE
     if _PRECIOS_CACHE is not None:
         return _PRECIOS_CACHE
-    p = os.path.join(_ROOT_DIR, "data", "precios.json")
-    if os.path.exists(p):
-        with open(p, "r", encoding="utf-8") as f:
-            _PRECIOS_CACHE = json.load(f)
-    else:
-        _PRECIOS_CACHE = []
+    for p in (os.path.join(_API_DIR, "precios.json"), os.path.join(_ROOT_DIR, "data", "precios.json")):
+        if os.path.exists(p):
+            with open(p, "r", encoding="utf-8") as f:
+                _PRECIOS_CACHE = json.load(f)
+            return _PRECIOS_CACHE
+    _PRECIOS_CACHE = []
     return _PRECIOS_CACHE
 
 
