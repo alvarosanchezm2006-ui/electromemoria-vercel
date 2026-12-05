@@ -167,6 +167,30 @@ input:focus, select:focus { outline: none; border-color: var(--accent); }
 }
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: #0369a1; }
+.btn-google {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-google:hover { background: #f8fafc; }
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 12px;
+}
+.divider::before, .divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--border);
+}
+.divider span { padding: 0 10px; }
 .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .btn-danger { background: #991b1b; color: #fff; }
 .btn-full { width: 100%; }
