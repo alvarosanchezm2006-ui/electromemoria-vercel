@@ -15,6 +15,7 @@ import time
 import urllib.request
 import urllib.parse
 import urllib.error
+import xml.etree.ElementTree as ET
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -475,6 +476,44 @@ class handler(BaseHTTPRequestHandler):
                 "calibres_pia": rebt.CALIBRES_PIAS,
                 "calibres_generales": rebt.CALIBRES_INTERRUPTORES_GENERALES,
                 "tablas_iz": {f"{k[0]}_{k[1]}_{k[2]}": v for k, v in rebt.TABLAS_IZ.items()},
+            })
+
+        if path == "/api/radar-boe":
+            keywords = ("baja tensión", "rebt", "electrotécnic", "eléctric", "autoconsumo", "fotovoltaic", "recarga", "vehículo eléctrico", "irve", "industria", "instalador")
+            hallazgos = []
+            boe_online = False
+            boe_error = ""
+            total_boe = 0
+            try:
+                req = urllib.request.Request("https://www.boe.es/rss/boe.php?s=1", headers={"User-Agent": "ElectroMemoria-Radar/1.0"})
+                with urllib.request.urlopen(req, timeout=6) as r:
+                    xml_data = r.read()
+                root = ET.fromstring(xml_data)
+                items = root.findall(".//item")
+                total_boe = len(items)
+                boe_online = True
+                for it in items:
+                    tit = (it.findtext("title") or "").strip()
+                    lnk = (it.findtext("link") or "").strip()
+                    pub = (it.findtext("pubDate") or "").strip()
+                    if any(k in tit.lower() for k in keywords):
+                        hallazgos.append({"titulo": tit, "enlace": lnk, "fecha": pub})
+            except Exception as ex:
+                boe_error = str(ex)
+
+            normas_base = [
+                {"norma": "RD 842/2002 (REBT)", "estado": "Vigente", "ambito": "Reglamento Electrotécnico para Baja Tensión e ITC-BT-01 a 52"},
+                {"norma": "RD 244/2019", "estado": "Vigente", "ambito": "Condiciones administrativas, técnicas y económicas del autoconsumo eléctrico"},
+                {"norma": "ITC-BT-52 (RD 1053/2014)", "estado": "Vigente", "ambito": "Infraestructura para la recarga de vehículos eléctricos (IRVE)"},
+                {"norma": "RD 346/2011 (ICT-2)", "estado": "Vigente", "ambito": "Infraestructuras Comunes de Telecomunicaciones en edificios"},
+                {"norma": "DGEAIM Murcia (MTD 30)", "estado": "Vigente", "ambito": "Criterios autonómicos de tramitación y anexos oficiales en Región de Murcia"},
+            ]
+            return self._send_json(200, {
+                "boe_online": boe_online,
+                "total_revisadas": total_boe,
+                "hallazgos": hallazgos[:25],
+                "error_boe": boe_error,
+                "normas_base": normas_base,
             })
 
         if path == "/api/precios":
