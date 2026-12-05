@@ -45,6 +45,34 @@ function showLogin() {
 }
 
 async function initAuth() {
+  const params = new URLSearchParams(window.location.search);
+  const gtoken = params.get("gtoken");
+  const authErr = params.get("auth_error");
+
+  if (gtoken) {
+    const userObj = {
+      email: params.get("gemail") || "",
+      nombre: params.get("gname") || "Álvaro Marín",
+      licencia: "REBT-30/15892",
+    };
+    localStorage.setItem(TOKEN_KEY, gtoken);
+    localStorage.setItem(USER_KEY, JSON.stringify(userObj));
+    window.history.replaceState({}, document.title, "/");
+    showApp(userObj);
+    return;
+  }
+
+  if (authErr) {
+    window.history.replaceState({}, document.title, "/");
+    showLogin();
+    const msg = authErr === "unauthorized"
+      ? "⛔ Acceso denegado: esta aplicación está restringida únicamente a tu cuenta autorizada."
+      : "⚠️ No se pudo completar el inicio de sesión con Google.";
+    $("login-error").textContent = msg;
+    $("login-error").classList.remove("hidden");
+    return;
+  }
+
   const tok = localStorage.getItem(TOKEN_KEY);
   const userRaw = localStorage.getItem(USER_KEY);
   if (tok && userRaw) {
@@ -523,6 +551,21 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.onclick = () => renderView(btn.dataset.view);
   });
+  $("google-login-btn").onclick = async () => {
+    $("login-error").classList.add("hidden");
+    try {
+      const r = await apiGet("/api/auth/google/url");
+      if (r.configured && r.url) {
+        window.location.href = r.url;
+      } else {
+        $("login-error").textContent = "⚙️ Falta configurar GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET en Vercel (Variables de entorno). Mientras tanto puedes entrar con tu usuario y contraseña.";
+        $("login-error").classList.remove("hidden");
+      }
+    } catch (err) {
+      $("login-error").textContent = err.message;
+      $("login-error").classList.remove("hidden");
+    }
+  };
   $("login-form").onsubmit = async (e) => {
     e.preventDefault();
     $("login-error").classList.add("hidden");
