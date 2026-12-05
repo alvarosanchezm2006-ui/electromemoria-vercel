@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ELECTROMEMORIA MARÍN — REBT PRO (Vercel)</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- PANTALLA DE LOGIN -->
+  <div id="login-view" class="login-wrapper hidden">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-bolt">⚡</div>
+        <h1>ELECTROMEMORIA MARÍN</h1>
+        <p class="subtitle">REBT PRO • INGENIERÍA Y LEGALIZACIÓN</p>
+        <p class="muted">Acceso para instaladores autorizados (Versión Web Nativa Vercel)</p>
+      </div>
+      <form id="login-form" class="form-stack">
+        <label>
+          Correo Electrónico / Usuario
+          <input type="text" id="login-email" placeholder="alvarosanchezm2006@gmail.com" required />
+        </label>
+        <label>
+          Contraseña
+          <input type="password" id="login-pass" placeholder="Introduce tu contraseña" required />
+        </label>
+        <div id="login-error" class="alert alert-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full">⚡ Entrar a ElectroMemoria MARÍN</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="mobile-header">
+      <button id="menu-toggle" class="icon-btn" aria-label="Abrir menú">☰</button>
+      <span class="mobile-title">⚡ ELECTROMEMORIA MARÍN</span>
+      <button id="theme-toggle-mobile" class="icon-btn" aria-label="Cambiar tema">🌓</button>
+    </header>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img src="/assets/logo.png" alt="Logo" class="sidebar-logo" onerror="this.style.display='none'" />
+        <div class="brand-box">
+          <div class="brand-name">⚡ ELECTROMEMORIA</div>
+          <div class="brand-sub">MARÍN REBT PRO</div>
+          <div class="brand-meta"><span>Murcia • DGEAIM 30</span> <span class="badge">VERCEL PRO</span></div>
+        </div>
+      </div>
+
+      <div class="user-card">
+        <div class="user-name" id="user-name">Álvaro Marín</div>
+        <div class="user-meta" id="user-meta">REBT-30/15892</div>
+      </div>
+
+      <nav class="nav-menu" id="nav-menu">
+        <div class="nav-group">PANEL PRINCIPAL</div>
+        <button class="nav-btn active" data-view="dashboard">🏠 Panel de Control</button>
+
+        <div class="nav-group">CÁLCULOS TÉCNICOS REBT</div>
+        <button class="nav-btn" data-view="calculo-rapido">⚡ Cálculo Rápido (CDT &amp; Icc)</button>
+        <button class="nav-btn" data-view="prevision">🏢 Previsión de Cargas (Pt)</button>
+        <button class="nav-btn" data-view="lga">🔌 Línea General (LGA)</button>
+        <button class="nav-btn" data-view="di">🔌 Derivación Individual (DI)</button>
+        <button class="nav-btn" data-view="irve">🚗 Línea Recarga (IRVE)</button>
+        <button class="nav-btn" data-view="fotovoltaica">☀️ Solar Fotovoltaica</button>
+        <button class="nav-btn" data-view="mtd-anexo4">🏛️ MTD Anexo IV (Tramos)</button>
+
+        <div class="nav-group">CATÁLOGO &amp; NORMATIVA</div>
+        <button class="nav-btn" data-view="precios">💰 Catálogo de Precios (446)</button>
+        <button class="nav-btn" data-view="tablas">📚 Tablas Oficiales REBT</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="theme-toggle" class="btn btn-outline btn-full">🌓 Modo Claro / Oscuro</button>
+        <button id="logout-btn" class="btn btn-danger btn-full">🚪 Cerrar Sesión</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div id="view-container"></div>
+    </main>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
