@@ -105,6 +105,7 @@ function renderView(view) {
   if (view === "mtd-anexo4") return renderMtdAnexo4(c);
   if (view === "precios") return renderPrecios(c);
   if (view === "tablas") return renderTablas(c);
+  if (view === "radar-boe") return renderRadarBOE(c);
 }
 
 function renderDashboard(c) {
@@ -536,6 +537,44 @@ async function renderTablas(c) {
       </table>
     </div>
   `;
+}
+
+async function renderRadarBOE(c) {
+  c.innerHTML = `
+    <h1 class="page-title">📡 Radar Normativo BOE / REBT</h1>
+    <p class="page-desc">Vigilancia de disposiciones oficiales en el Boletín Oficial del Estado y normativa técnica vigente.</p>
+    <div class="panel">
+      <button class="btn btn-primary" id="boe-refresh-btn">🔄 Consultar BOE en vivo</button>
+      <div id="boe-live-res" style="margin-top:14px;">Consultando BOE...</div>
+    </div>
+    <div class="panel table-wrap" id="boe-base-res"></div>
+  `;
+  const cargar = async () => {
+    $("boe-live-res").innerHTML = "Consultando RSS oficial del BOE...";
+    try {
+      const r = await apiGet("/api/radar-boe");
+      if (r.boe_online) {
+        const list = r.hallazgos.length
+          ? r.hallazgos.map((h) => `<li><a href="${h.enlace}" target="_blank" style="color:var(--accent)">${h.titulo}</a> <span class="muted">(${h.fecha})</span></li>`).join("")
+          : "<li>No se han publicado hoy nuevas disposiciones específicas de Baja Tensión en la Sección I del BOE.</li>";
+        $("boe-live-res").innerHTML = `
+          <div class="alert alert-ok">✅ Conexión en vivo con BOE.es activa (${r.total_revisadas} disposiciones analizadas).</div>
+          <ul style="margin-top:10px; padding-left:20px;">${list}</ul>
+        `;
+      } else {
+        $("boe-live-res").innerHTML = `<div class="alert alert-warn">⚠️ No se pudo conectar en este instante con el RSS del BOE (${r.error_boe || "sin respuesta"}). Se muestra la normativa vigente verificada.</div>`;
+      }
+      const rows = (r.normas_base || []).map((n) => `<tr><td><b>${n.norma}</b></td><td><span class="badge">${n.estado}</span></td><td>${n.ambito}</td></tr>`).join("");
+      $("boe-base-res").innerHTML = `
+        <h3>Normativa Base Aplicada en los Cálculos</h3>
+        <table><thead><tr><th>Norma</th><th>Estado</th><th>Ámbito</th></tr></thead><tbody>${rows}</tbody></table>
+      `;
+    } catch (err) {
+      $("boe-live-res").innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    }
+  };
+  $("boe-refresh-btn").onclick = cargar;
+  cargar();
 }
 
 // Eventos globales
