@@ -450,9 +450,15 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
 
-    def do_GET(self):
+    def _resolve_path(self):
         parsed = urlparse(self.path)
-        path = parsed.path
+        qs = parse_qs(parsed.query)
+        if "__path" in qs and qs["__path"]:
+            return qs["__path"][0], qs
+        return parsed.path, qs
+
+    def do_GET(self):
+        path, qs = self._resolve_path()
 
         if path == "/api/health":
             return self._send_json(200, {"ok": True, "runtime": "vercel-python", "streamlit": False})
@@ -468,7 +474,6 @@ class handler(BaseHTTPRequestHandler):
             })
 
         if path == "/api/precios":
-            qs = parse_qs(parsed.query)
             q = (qs.get("q", [""])[0]).strip().lower()
             items = _cargar_precios()
             if q:
@@ -489,8 +494,7 @@ class handler(BaseHTTPRequestHandler):
         return self._send_json(404, {"error": f"Ruta no encontrada: {path}"})
 
     def do_POST(self):
-        parsed = urlparse(self.path)
-        path = parsed.path
+        path, _ = self._resolve_path()
         length = int(self.headers.get("Content-Length", "0") or 0)
         raw = self.rfile.read(length) if length > 0 else b"{}"
         try:
