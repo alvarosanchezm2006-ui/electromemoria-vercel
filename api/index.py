@@ -12,6 +12,9 @@ import io
 import hashlib
 import hmac
 import time
+import urllib.request
+import urllib.parse
+import urllib.error
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -24,6 +27,7 @@ if _API_DIR not in sys.path:
 import rebt_tablas as rebt
 
 _SECRET = os.environ.get("APP_AUTH_SECRET", "electromemoria-marin-rebt30-2026")
+_ALLOWED_EMAIL = os.environ.get("ALLOWED_GOOGLE_EMAIL", "alvarosanchezm2006@gmail.com").strip().lower()
 _PRECIOS_CACHE = None
 
 
@@ -487,9 +491,75 @@ class handler(BaseHTTPRequestHandler):
             auth_h = self.headers.get("Authorization", "")
             tok = auth_h.replace("Bearer ", "").strip()
             email = _verificar_token(tok)
-            if email:
+            if email and email.lower() == _ALLOWED_EMAIL:
                 return self._send_json(200, {"authenticated": True, "email": email})
             return self._send_json(401, {"authenticated": False})
+
+        if path == "/api/auth/google/url":
+            cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+            csec = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+            if not cid or not csec:
+                return self._send_json(200, {
+                    "configured": False,
+                    "redirect_uri": "https://electromemoria-vercel.vercel.app/api/auth/google/callback"
+                })
+            host = self.headers.get("Host", "electromemoria-vercel.vercel.app")
+            proto = "http" if ("127.0.0.1" in host or "localhost" in host) else "https"
+            redir = os.environ.get("GOOGLE_REDIRECT_URI", f"{proto}://{host}/api/auth/google/callback").strip()
+            params = urllib.parse.urlencode({
+                "client_id": cid,
+                "redirect_uri": redir,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "prompt": "select_account",
+            })
+            return self._send_json(200, {
+                "configured": True,
+                "url": f"https://accounts.google.com/o/oauth2/v2/auth?{params}"
+            })
+
+        if path == "/api/auth/google/callback":
+            code = (qs.get("code", [""])[0]).strip()
+            cid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+            csec = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
+            host = self.headers.get("Host", "electromemoria-vercel.vercel.app")
+            proto = "http" if ("127.0.0.1" in host or "localhost" in host) else "https"
+            redir = os.environ.get("GOOGLE_REDIRECT_URI", f"{proto}://{host}/api/auth/google/callback").strip()
+
+            def _redir(loc: str):
+                self.send_response(302)
+                self.send_header("Location", loc)
+                self.end_headers()
+
+            if not code or not cid or not csec:
+                return _redir("/?auth_error=config")
+            try:
+                t_data = urllib.parse.urlencode({
+                    "code": code,
+                    "client_id": cid,
+                    "client_secret": csec,
+                    "redirect_uri": redir,
+                    "grant_type": "authorization_code",
+                }).encode("utf-8")
+                t_req = urllib.request.Request("https://oauth2.googleapis.com/token", data=t_data, headers={"Content-Type": "application/x-www-form-urlencoded"})
+                with urllib.request.urlopen(t_req, timeout=10) as resp:
+                    access_token = json.loads(resp.read().decode("utf-8")).get("access_token")
+                if not access_token:
+                    return _redir("/?auth_error=token")
+
+                u_req = urllib.request.Request("https://www.googleapis.com/oauth2/v2/userinfo", headers={"Authorization": f"Bearer {access_token}"})
+                with urllib.request.urlopen(u_req, timeout=10) as resp:
+                    u_info = json.loads(resp.read().decode("utf-8"))
+                g_email = (u_info.get("email") or "").strip().lower()
+                g_name = (u_info.get("name") or "Álvaro Marín").strip()
+                if g_email != _ALLOWED_EMAIL:
+                    return _redir("/?auth_error=unauthorized")
+
+                tok = _firmar_token(g_email)
+                q_ok = urllib.parse.urlencode({"gtoken": tok, "gemail": g_email, "gname": g_name})
+                return _redir(f"/?{q_ok}")
+            except Exception:
+                return _redir("/?auth_error=failed")
 
         return self._send_json(404, {"error": f"Ruta no encontrada: {path}"})
 
@@ -506,12 +576,11 @@ class handler(BaseHTTPRequestHandler):
             email = (data.get("email") or "").strip().lower()
             pwd = (data.get("password") or "").strip()
             valid_users = {
-                "alvarosanchezm2006@gmail.com": "Marin2026",
-                "contacto@electromemoriamarin.es": "password123",
-                "alvaro": "Marin2026",
+                _ALLOWED_EMAIL: os.environ.get("APP_ADMIN_PASSWORD", "Marin2026"),
+                "alvaro": os.environ.get("APP_ADMIN_PASSWORD", "Marin2026"),
             }
             if email in valid_users and pwd == valid_users[email]:
-                real_email = "alvarosanchezm2006@gmail.com" if email == "alvaro" else email
+                real_email = _ALLOWED_EMAIL
                 return self._send_json(200, {
                     "ok": True,
                     "token": _firmar_token(real_email),
@@ -522,7 +591,7 @@ class handler(BaseHTTPRequestHandler):
                         "empresa": "ELECTROMEMORIA MARÍN S.L."
                     }
                 })
-            return self._send_json(401, {"ok": False, "error": "Credenciales incorrectas"})
+            return self._send_json(401, {"ok": False, "error": "Acceso restringido únicamente a la cuenta autorizada."})
 
         try:
             if path == "/api/calc/rapido":
